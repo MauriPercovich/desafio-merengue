@@ -185,6 +185,12 @@ function GameTab({ cur, state, teams, act, busy }: { cur: Current; state: GameSt
             {q?.type === "buzzer" ? "HABILITAR PULSADOR" : "INICIAR CRONÓMETRO"}
           </button>
         )}
+        {state.screen === "question" && state.phase === "ready" && q && !auto && q.type !== "acting" && (
+          <button className="btn btn-gold" disabled={busy} onClick={() => act("reveal")}>MOSTRAR RESPUESTA SIN CRONÓMETRO</button>
+        )}
+        {state.screen === "question" && state.phase === "ready" && q && !auto && (
+          <span className="muted" style={{ fontSize: 13 }}>El cronómetro es opcional en esta pregunta: podés corregir con ✓/✗ directamente.</span>
+        )}
         {state.screen === "question" && (state.phase === "open" || state.phase === "closed") && q?.type !== "acting" && (
           <>
             {auto && <TeamStatus teams={teams} label="Respondieron" done={state.answered} detail={(id) => answerLabel(cur, id)} />}
@@ -197,7 +203,7 @@ function GameTab({ cur, state, teams, act, busy }: { cur: Current; state: GameSt
         )}
 
         {/* Corrección manual (o corregir una automática) */}
-        {state.screen === "question" && q && (state.phase === "revealed" || (!auto && (state.phase === "closed" || state.phase === "open" || (q.type === "acting" && state.phase === "ready")))) && (
+        {state.screen === "question" && q && (state.phase === "revealed" || (!auto && (state.phase === "closed" || state.phase === "open" || state.phase === "ready"))) && (
           <MarkPanel cur={cur} state={state} teams={teams} act={act} busy={busy} />
         )}
 
