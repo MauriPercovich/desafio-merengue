@@ -1,4 +1,4 @@
-export type QType = "mc" | "video_cut" | "order" | "verbal" | "acting" | "buzzer" | "team_prompts";
+export type QType = "mc" | "video_cut" | "order" | "written" | "verbal" | "acting" | "buzzer" | "team_prompts";
 export type Screen = "cover" | "join" | "teams" | "round_intro" | "question" | "ranking" | "podium";
 export type Phase = "idle" | "betting" | "ready" | "open" | "closed" | "revealed";
 
@@ -6,7 +6,8 @@ export const QTYPE_LABEL: Record<QType, string> = {
   mc: "Opción múltiple",
   video_cut: "Video cortado",
   order: "Ordenar",
-  verbal: "Al frente (verbal)",
+  written: "Respuesta escrita (al frente)",
+  verbal: "En voz alta (sin celular)",
   acting: "Actuación (consigna secreta)",
   buzzer: "Pulsador",
   team_prompts: "Consigna distinta por equipo",
@@ -14,6 +15,9 @@ export const QTYPE_LABEL: Record<QType, string> = {
 
 /** Tipos que se corrigen solos al revelar. */
 export const AUTO_TYPES: QType[] = ["mc", "video_cut", "order"];
+
+/** Tipos donde los equipos responden desde el celular (hay que iniciar el cronómetro). */
+export const PHONE_TYPES: QType[] = ["mc", "video_cut", "order", "written"];
 
 export const CATEGORIES: Record<string, string> = {
   FU: "Fundador",

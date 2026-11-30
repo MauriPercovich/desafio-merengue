@@ -339,6 +339,8 @@ function QuestionScreen({ state, teams, armed }: { state: GameState; teams: Team
       return <VideoCut state={state} teams={teams} armed={armed} />;
     case "order":
       return <Order state={state} teams={teams} />;
+    case "written":
+      return <Written state={state} teams={teams} armed={armed} />;
     case "acting":
       return <Acting state={state} teams={teams} />;
     case "buzzer":
@@ -676,6 +678,61 @@ function Verbal({ state, teams, armed }: { state: GameState; teams: Team[]; arme
         {(state.phase === "open" || state.phase === "closed") && <Timer state={state} size={300} />}
       </div>
       {(rev || (state.reveal?.results.length ?? 0) > 0) && <Marks state={state} teams={teams} />}
+    </div>
+  );
+}
+
+function Written({ state, teams, armed }: { state: GameState; teams: Team[]; armed: boolean }) {
+  const q = state.q!;
+  const rev = state.phase === "revealed" ? state.reveal : null;
+  if (!rev) {
+    return (
+      <div className="tv-frame" style={{ gap: 36 }}>
+        <QHeader state={state} />
+        <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 60 }}>
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 30 }}>
+            <span className="kicker" style={{ fontSize: 26 }}>Al frente · cada uno escribe su respuesta</span>
+            <h1 className="display" style={{ margin: 0, fontSize: q.prompt && q.prompt.length > 120 ? 72 : 100, lineHeight: 1.02, textTransform: "none" }}>{q.prompt}</h1>
+            {q.mediaUrl && <Media q={q} play={armed && state.phase === "open"} height={380} />}
+          </div>
+          {(state.phase === "open" || state.phase === "closed") && <Timer state={state} size={300} />}
+        </div>
+        {state.phase === "ready" ? (
+          <div className="display anim-pulse" style={{ fontSize: 48, color: "var(--gold)" }}>Agarren el celular del capitán…</div>
+        ) : (
+          <AnsweredRow state={state} teams={teams} list={state.answered} label="YA RESPONDIERON" />
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className="tv-frame" style={{ gap: 28 }}>
+      <QHeader state={state} />
+      <h1 className="display" style={{ margin: 0, fontSize: 58, lineHeight: 1.05, textTransform: "none", color: "var(--text-2)" }}>{q.prompt}</h1>
+      {rev.answerText && (
+        <div className="anim-pop" style={{ alignSelf: "flex-start", background: "var(--gold-bg)", border: "3px solid var(--gold)", padding: "14px 24px", fontSize: 32, fontWeight: 800, maxWidth: 1600 }}>
+          <span className="kicker" style={{ fontSize: 18, display: "block", marginBottom: 6 }}>Respuesta</span>
+          {rev.answerText}
+        </div>
+      )}
+      <div style={{ flex: 1, display: "grid", gridTemplateColumns: `repeat(${teams.length}, minmax(0,1fr))`, gap: 20, minHeight: 0 }}>
+        {teams.map((t, i) => {
+          const r = rev.results.find((x) => x.team === t.id);
+          const text = (r?.choice as { text?: string } | null)?.text;
+          const st = r?.correct;
+          const pts = r?.points ?? 0;
+          return (
+            <div key={t.id} className="anim-up" style={{ animationDelay: `${i * 0.25}s`, display: "flex", flexDirection: "column", background: st ? "#12241F" : st === false ? "#2A0C10" : "var(--surface)", border: `3px solid ${st ? "var(--ok)" : st === false ? "var(--red)" : "var(--line)"}`, borderTop: `10px solid ${t.color}`, padding: 22, gap: 14, minHeight: 0 }}>
+              <span className="display" style={{ fontSize: 38, color: t.color }}>{t.name}</span>
+              <span style={{ flex: 1, fontSize: text && text.length > 60 ? 28 : 38, fontWeight: 800, lineHeight: 1.2, overflow: "hidden", color: text ? "var(--text)" : "var(--faint)" }}>{text ? `“${text}”` : "Sin respuesta"}</span>
+              {q.isBet && <span style={{ fontSize: 20, fontWeight: 700, color: "var(--gold)" }}>Apostó {fmt(r?.bet ?? 0)}</span>}
+              <span className="display" style={{ fontSize: 52, lineHeight: 1, color: pts > 0 ? "var(--gold)" : pts < 0 ? "var(--bad)" : st === false ? "var(--bad)" : "var(--faint)" }}>
+                {st == null ? "·" : pts > 0 ? `+${fmt(pts)}` : pts < 0 ? `−${fmt(-pts)}` : "✗"}
+              </span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

@@ -19,7 +19,11 @@ export async function POST(req: Request) {
   if (state.question_id !== questionId || !state.q) return NextResponse.json({ error: MSG.closed }, { status: 409 });
   // Validación básica del formato
   let clean: Record<string, unknown>;
-  if (state.q.type === "order") {
+  if (state.q.type === "written") {
+    const text = String(choice?.text ?? "").trim().slice(0, 300);
+    if (!text) return NextResponse.json({ error: "Escribí una respuesta" }, { status: 400 });
+    clean = { text };
+  } else if (state.q.type === "order") {
     const order = Array.isArray(choice?.order) ? choice.order.map(Number) : [];
     if (order.length !== state.q.items.length) return NextResponse.json({ error: "Orden incompleto" }, { status: 400 });
     clean = { order };

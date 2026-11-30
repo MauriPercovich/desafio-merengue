@@ -10,7 +10,7 @@ interface Me {
   leaderGap: number;
   members: { name: string; is_captain: boolean; category: string }[];
   maxBet: number;
-  myAnswer: { choice: { index?: number; order?: number[] }; is_correct: boolean | null; points: number | null } | null;
+  myAnswer: { choice: { index?: number; order?: number[]; text?: string }; is_correct: boolean | null; points: number | null } | null;
   myBet: { amount: number; result: number | null } | null;
   myBuzz: boolean;
   secret: string | null;
@@ -263,6 +263,17 @@ function Body({ state, me, send }: { state: GameState; me: Me; send: (p: string,
     );
   }
 
+  // --- Respuesta escrita (pasa uno al frente con el celular) ---
+  if (q.type === "written") {
+    if (me.myAnswer) return <Sent text={`"${me.myAnswer.choice.text ?? ""}"`} me={me} state={state} />;
+    return (
+      <>
+        {head}
+        <WrittenUI state={state} onSend={(text) => send("/api/team/answer", { choice: { text } })} />
+      </>
+    );
+  }
+
   // --- Consigna por equipo / verbal ---
   if (q.type === "team_prompts" || q.type === "verbal") {
     const own = state.team_prompts[String(me.team.id)];
@@ -300,6 +311,42 @@ function Body({ state, me, send }: { state: GameState; me: Me; send: (p: string,
       {q.prompt && <p style={{ margin: "10px 18px 0", fontSize: 20, fontWeight: 700, lineHeight: 1.3 }}>{q.prompt}</p>}
       <Options state={state} onPick={(index) => send("/api/team/answer", { choice: { index } })} />
     </>
+  );
+}
+
+function WrittenUI({ state, onSend }: { state: GameState; onSend: (text: string) => Promise<void> }) {
+  const q = state.q!;
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const ok = text.trim().length > 0;
+  return (
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 12, padding: 18 }}>
+      <span className="kicker">Al frente · respuesta escrita</span>
+      <h1 className="display" style={{ margin: 0, fontSize: 30, lineHeight: 1.1, textTransform: "none" }}>{q.prompt}</h1>
+      <p className="muted" style={{ margin: 0, fontSize: 14 }}>Escribí tu respuesta. Nadie la ve hasta que el conductor revele.</p>
+      <textarea
+        className="textarea"
+        rows={4}
+        maxLength={300}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="Tu respuesta…"
+        aria-label="Tu respuesta"
+        style={{ fontSize: 20, fontWeight: 600 }}
+      />
+      <button
+        className="btn btn-red btn-lg btn-block"
+        style={{ marginTop: "auto" }}
+        disabled={busy || !ok || state.phase !== "open"}
+        onClick={async () => {
+          setBusy(true);
+          await onSend(text.trim());
+          setBusy(false);
+        }}
+      >
+        ENVIAR RESPUESTA
+      </button>
+    </div>
   );
 }
 

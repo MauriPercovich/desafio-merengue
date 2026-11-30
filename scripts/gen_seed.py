@@ -5,10 +5,10 @@ def q(t,prompt,answer="",opts=None,correct=None,time=20,points=1000,double=False
     return dict(type=t,prompt=prompt,answer_text=answer,options=[{"text":o} for o in (opts or [])],correct=correct,time_limit=time,points=points,is_double=double,is_bet=bet,host_notes=notes)
 rounds=[
  (1,"¿Cuánto sabemos del Merengue?","Preguntas de historia del club. Algunas se responden al frente: pasa una persona de cada equipo.",[
-  q("verbal","¿Cuántas copas tiene el Merengue?",C,time=45,points=500),
-  q("verbal","¿Quiénes fueron los 9 fundadores?","Feli, Gordi, Juan, Bebo, Tade, Lolo, Colo, Bicho y Paco",time=60,points=500,notes="Puntos por cantidad de nombres correctos, a criterio del conductor."),
-  q("verbal","¿Quién le dio 10 años de sanción a Leo Samperez y por qué se lo considera un traidor?","Tadeo. Se armó otro cuadro y besó otro escudo.",time=45,points=500,notes="Pasa al frente el integrante MÁS NUEVO de cada equipo."),
-  q("verbal","¿Qué día de abril se jugó el primer amistoso del Real Merengual femenino?","10 de abril. Extra: Lu, Agus, Romi, Lupe, Pati, Manu, Ailen, Vir, Kiara, Vale, Marti, Anni y Anto (atajó el Wancho).",time=45,points=500,notes="Pasa un VARÓN de cada equipo. Puntos extra si nombra a las 13 jugadoras."),
+  q("written","¿Cuántas copas tiene el Merengue?",C,time=45,points=500),
+  q("written","¿Quiénes fueron los 9 fundadores?","Feli, Gordi, Juan, Bebo, Tade, Lolo, Colo, Bicho y Paco",time=60,points=500,notes="Puntos por cantidad de nombres correctos, a criterio del conductor."),
+  q("written","¿Quién le dio 10 años de sanción a Leo Samperez y por qué se lo considera un traidor?","Tadeo. Se armó otro cuadro y besó otro escudo.",time=45,points=500,notes="Pasa al frente el integrante MÁS NUEVO de cada equipo."),
+  q("written","¿Qué día de abril se jugó el primer amistoso del Real Merengual femenino?","10 de abril. Extra: Lu, Agus, Romi, Lupe, Pati, Manu, Ailen, Vir, Kiara, Vale, Marti, Anni y Anto (atajó el Wancho).",time=45,points=500,notes="Pasa un VARÓN de cada equipo. Puntos extra si nombra a las 13 jugadoras."),
   q("mc","¿Cuántas jugadoras del grupo de WhatsApp del femenino tienen un novio que esté en el grupo del masculino?","4",["2","3","4","5"],2,time=20),
  ]),
  (2,"Preguntas rápidas bajo presión","Opción múltiple contra reloj. Contesta el capitán desde el celular: cuanto más rápido, más puntos.",[
@@ -52,11 +52,11 @@ rounds=[
      "Nombrá a 5 jugadores del Merengue masculino que hayan vivido en el exterior 5 meses o más",
      "Nombrá a 6 hinchas del Merengue que van a ver los partidos pero nunca jugaron en ningún plantel (se los puede describir)"],
     time=90,bet=True,notes="Remera 7: Felipe (primera blanca), Nico primo del Gordi (negra), Gumy (otra blanca), Kiara (femenino). Capitanes 2026: Sebadutra, Lolo, Mauri, Kiara, Day, Agus Avve… Remera 86, exterior e hinchas: [COMPLETAR]."),
-  q("verbal","¿Quién es el…? "+C,C,time=45,bet=True,notes="Pasa al frente una persona de cada equipo, elegida por los locutores. Ideal con foto."),
+  q("written","¿Quién es el…? "+C,C,time=45,bet=True,notes="Pasa al frente una persona de cada equipo, elegida por los locutores. Ideal con foto."),
   q("order","Ordená cronológicamente estos acontecimientos del club (del más viejo al más nuevo).","",
     ["Primer amistoso del femenino","Debut oficial del femenino en MGC","Campeones de la Divisional B · Serie 3","Campeones de la Divisional B · Serie 2","Campeones de la Divisional A · Serie 2","Copa de campeones mundialito","Robo a caballo","Debut oficial de Mauri Perco"],
     time=120,bet=True,notes="[REVISAR] Cargá los ítems en el ORDEN CORRECTO: el juego los mezcla solo."),
-  q("verbal","¿Quiénes hicieron los goles en el primer partido vs Santa Elena que salió 6-0?",C,time=60,bet=True,notes="Los locutores eligen 1 persona del FEMENINO de cada equipo."),
+  q("written","¿Quiénes hicieron los goles en el primer partido vs Santa Elena que salió 6-0?",C,time=60,bet=True,notes="Los locutores eligen 1 persona del FEMENINO de cada equipo."),
   q("buzzer","¿El día del cumple de quién se entregaron las primeras remeras blancas, y cómo fue la situación?",C,time=30,bet=True,notes="Pasa 1 de cada cuadro: JM, Juan, Bebo, Colo, Gordi, Bicho o Feli (NO Lolo ni Tadeo). Primero en responder gana."),
  ]),
 ]

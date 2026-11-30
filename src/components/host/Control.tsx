@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, fmt, rankTeams, useConnectedTeams, useCountdown, useGame } from "@/lib/client";
 import type { GameState, Question, Round, Screen, Team } from "@/lib/types";
-import { AUTO_TYPES, QTYPE_LABEL } from "@/lib/types";
+import { AUTO_TYPES, PHONE_TYPES, QTYPE_LABEL } from "@/lib/types";
 
 interface Current {
   state: GameState;
@@ -11,7 +11,7 @@ interface Current {
   questions: Pick<Question, "id" | "round_id" | "position" | "type" | "prompt" | "is_bet" | "is_double" | "host_notes">[];
   rounds: Round[];
   question: Question | null;
-  answers: { team_id: number; choice: { index?: number; order?: number[]; manual?: boolean }; elapsed_ms: number; is_correct: boolean | null; points: number | null }[];
+  answers: { team_id: number; choice: { index?: number; order?: number[]; text?: string; manual?: boolean }; elapsed_ms: number; is_correct: boolean | null; points: number | null }[];
   bets: { team_id: number; amount: number; result: number | null }[];
   secrets: Record<string, string>;
   log: { id: number; team_id: number; delta: number; reason: string }[];
@@ -103,6 +103,8 @@ function GameTab({ cur, state, teams, act, busy }: { cur: Current; state: GameSt
   const q = cur.question;
   const left = useCountdown(state);
   const auto = q ? AUTO_TYPES.includes(q.type) : false;
+  const phone = q ? PHONE_TYPES.includes(q.type) : false;
+  const written = q?.type === "written";
 
   return (
     <>
@@ -185,17 +187,17 @@ function GameTab({ cur, state, teams, act, busy }: { cur: Current; state: GameSt
             {q?.type === "buzzer" ? "HABILITAR PULSADOR" : "INICIAR CRONÓMETRO"}
           </button>
         )}
-        {state.screen === "question" && state.phase === "ready" && q && !auto && q.type !== "acting" && (
+        {state.screen === "question" && state.phase === "ready" && q && !phone && q.type !== "acting" && (
           <button className="btn btn-gold" disabled={busy} onClick={() => act("reveal")}>MOSTRAR RESPUESTA SIN CRONÓMETRO</button>
         )}
-        {state.screen === "question" && state.phase === "ready" && q && !auto && (
+        {state.screen === "question" && state.phase === "ready" && q && !phone && (
           <span className="muted" style={{ fontSize: 13 }}>El cronómetro es opcional en esta pregunta: podés corregir con ✓/✗ directamente.</span>
         )}
         {state.screen === "question" && (state.phase === "open" || state.phase === "closed") && q?.type !== "acting" && (
           <>
-            {auto && <TeamStatus teams={teams} label="Respondieron" done={state.answered} detail={(id) => answerLabel(cur, id)} />}
+            {phone && <TeamStatus teams={teams} label="Respondieron" done={state.answered} detail={(id) => answerLabel(cur, id)} />}
             {q?.type === "buzzer" && <TeamStatus teams={teams} label="Pulsador" done={state.buzz_order.map((b) => b.team)} detail={(id) => { const i = state.buzz_order.findIndex((b) => b.team === id); return i < 0 ? "—" : `${i + 1}°`; }} />}
-            <button className="btn btn-gold btn-lg" disabled={busy} onClick={() => act("reveal")}>{auto ? "REVELAR RESPUESTA" : "TERMINAR Y CORREGIR"}</button>
+            <button className="btn btn-gold btn-lg" disabled={busy} onClick={() => act("reveal")}>{auto ? "REVELAR RESPUESTA" : written ? "REVELAR RESPUESTAS" : "TERMINAR Y CORREGIR"}</button>
           </>
         )}
         {state.screen === "question" && q?.type === "acting" && (state.phase === "open" || state.phase === "closed") && (
@@ -203,7 +205,7 @@ function GameTab({ cur, state, teams, act, busy }: { cur: Current; state: GameSt
         )}
 
         {/* Corrección manual (o corregir una automática) */}
-        {state.screen === "question" && q && (state.phase === "revealed" || (!auto && (state.phase === "closed" || state.phase === "open" || state.phase === "ready"))) && (
+        {state.screen === "question" && q && (state.phase === "revealed" || (!auto && (state.phase === "closed" || state.phase === "open" || (state.phase === "ready" && !written)))) && (
           <MarkPanel cur={cur} state={state} teams={teams} act={act} busy={busy} />
         )}
 
@@ -281,6 +283,7 @@ function answerLabel(cur: Current, id: number) {
   const a = cur.answers.find((x) => x.team_id === id);
   if (!a) return "esperando";
   const t = `${(a.elapsed_ms / 1000).toFixed(1).replace(".", ",")} s`;
+  if (a.choice.text) return `"${a.choice.text.length > 28 ? a.choice.text.slice(0, 28) + "…" : a.choice.text}" · ${t}`;
   if (a.choice.order) return `ordenó · ${t}`;
   if (a.choice.index != null) return `${LETTERS[a.choice.index]} · ${t}`;
   return "—";
@@ -318,6 +321,11 @@ function MarkPanel({ cur, state, teams, act, busy }: { cur: Current; state: Game
             <span style={{ flex: 1, fontSize: 15, fontWeight: 700 }}>
               {t.name}
               {q.is_bet && <span className="muted" style={{ fontSize: 12, fontWeight: 600 }}> · apostó {fmt(bet?.amount ?? 0)}</span>}
+              {q.type === "written" && (
+                <span style={{ display: "block", fontSize: 14, fontWeight: 600, color: "var(--text-2)", marginTop: 2 }}>
+                  {cur.answers.find((a) => a.team_id === t.id)?.choice.text ?? <i className="muted">sin respuesta</i>}
+                </span>
+              )}
             </span>
             <button className="btn btn-sm" disabled={busy} onClick={() => act("mark", { team: t.id, correct: true })} style={{ background: r?.correct === true ? "var(--ok)" : undefined, color: r?.correct === true ? "#0A0A0C" : undefined, minWidth: 52 }}>✓</button>
             <button className="btn btn-sm" disabled={busy} onClick={() => act("mark", { team: t.id, correct: false })} style={{ background: r?.correct === false ? "var(--red)" : undefined, minWidth: 52 }}>✗</button>

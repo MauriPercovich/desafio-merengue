@@ -54,7 +54,8 @@ create table rounds (
 --   mc          opción múltiple (corrección automática, más rápido = más puntos)
 --   video_cut   video que se corta + opción múltiple; al revelar sigue el video
 --   order       ordenar ítems (se cargan EN EL ORDEN CORRECTO, el juego los mezcla)
---   verbal      al frente / respuesta en voz alta (corrige el conductor)
+--   written     al frente: cada equipo escribe su respuesta en el celular (corrige el conductor)
+--   verbal      respuesta en voz alta, sin celular (corrige el conductor)
 --   acting      actuación/mímica: consigna secreta solo en el celular del equipo
 --   buzzer      pulsador: el primero que aprieta responde
 --   team_prompts una consigna distinta y al azar para cada equipo (corrige el conductor)

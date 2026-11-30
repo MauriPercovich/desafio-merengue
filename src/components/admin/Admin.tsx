@@ -207,7 +207,7 @@ function Editor({ initial, rounds, onSaved, onDeleted }: { initial: Partial<Ques
   const hasCorrect = type === "mc" || type === "video_cut";
   const listLabel =
     type === "order" ? "Ítems a ordenar — cargalos EN EL ORDEN CORRECTO (el juego los mezcla)" : type === "acting" ? "Consignas secretas (una por equipo, se reparten al azar)" : type === "team_prompts" ? "Consignas (una distinta para cada equipo, al azar)" : "Opciones (marcá la correcta)";
-  const usesList = type !== "verbal" && type !== "buzzer";
+  const usesList = type !== "verbal" && type !== "buzzer" && type !== "written";
 
   const setOpt = (i: number, patch: Partial<Option>) => set({ options: opts.map((o, k) => (k === i ? { ...o, ...patch } : o)) });
 
