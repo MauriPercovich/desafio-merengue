@@ -205,7 +205,7 @@ function GameTab({ cur, state, teams, act, busy }: { cur: Current; state: GameSt
         )}
 
         {/* Corrección manual (o corregir una automática) */}
-        {state.screen === "question" && q && (state.phase === "revealed" || (!auto && (state.phase === "closed" || state.phase === "open" || (state.phase === "ready" && !written)))) && (
+        {state.screen === "question" && q && (state.phase === "revealed" || (!auto && !written && (state.phase === "closed" || state.phase === "open" || state.phase === "ready"))) && (
           <MarkPanel cur={cur} state={state} teams={teams} act={act} busy={busy} />
         )}
 

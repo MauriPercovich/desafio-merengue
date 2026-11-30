@@ -352,6 +352,8 @@ export async function mark(teamId: number, correct: boolean | null) {
   const state = await getState();
   if (!state.question_id) return;
   const q = await getQuestion(state.question_id);
+  // En respuesta escrita se corrige recién después de revelar (si no, se bloquea la respuesta del equipo)
+  if (q.type === "written" && state.phase !== "revealed") throw new Error("Primero revelá las respuestas");
   const mult = q.is_double ? 2 : 1;
   let delta = 0;
   let newPts = 0;
