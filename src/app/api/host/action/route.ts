@@ -59,6 +59,9 @@ export async function POST(req: Request) {
       case "adjust":
         await G.adjust(Number(body.team), Number(body.delta) || 0, String(body.reason || ""));
         break;
+      case "set_score":
+        await G.setScore(Number(body.team), Number(body.score));
+        break;
       case "undo":
         await G.undo();
         break;

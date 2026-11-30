@@ -420,6 +420,15 @@ export async function adjust(teamId: number, delta: number, reason: string) {
   await addScore(teamId, delta, reason || "Ajuste manual", state.question_id);
 }
 
+/** Deja el puntaje de un equipo en un número exacto (queda en el historial y se puede deshacer). */
+export async function setScore(teamId: number, score: number) {
+  const target = Math.max(0, Math.round(score));
+  const { data: t } = await db().from("teams").select("score").eq("id", teamId).single();
+  const delta = target - ((t?.score as number) ?? 0);
+  const state = await getState();
+  if (delta) await addScore(teamId, delta, `Puntaje fijado en ${target}`, state.question_id);
+}
+
 export async function undo() {
   const { data } = await db()
     .from("score_log")

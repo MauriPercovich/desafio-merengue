@@ -295,23 +295,46 @@ function MarkPanel({ cur, state, teams, act, busy }: { cur: Current; state: Game
 /* ---------------- Puntos ---------------- */
 function PointsTab({ cur, teams, act, busy }: { cur: Current; teams: Team[]; act: (a: string, x?: Record<string, unknown>) => Promise<void>; busy: boolean }) {
   const [step, setStep] = useState(500);
+  const [custom, setCustom] = useState("");
+  const [open, setOpen] = useState<number | null>(null);
   const sorted = rankTeams(teams);
+  const presets = [100, 250, 500, 1000];
   return (
     <>
       <div className="row">
-        {[100, 250, 500, 1000].map((v) => (
-          <button key={v} className={`btn btn-sm ${v === step ? "btn-gold" : ""}`} onClick={() => setStep(v)}>±{v}</button>
+        {presets.map((v) => (
+          <button key={v} className={`btn btn-sm ${v === step && !custom ? "btn-gold" : ""}`} onClick={() => { setStep(v); setCustom(""); }}>±{v}</button>
         ))}
+        <label className="row" style={{ gap: 6, fontSize: 13, fontWeight: 700, color: "var(--muted)" }}>
+          Otro
+          <input
+            className="input"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            placeholder="325"
+            value={custom}
+            onChange={(e) => { setCustom(e.target.value); const n = Math.abs(Math.round(Number(e.target.value))); if (n > 0) setStep(n); }}
+            style={{ width: 90, minHeight: 36, borderColor: custom ? "var(--gold)" : undefined }}
+          />
+        </label>
       </div>
+      <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+        Los botones − / + mueven {fmt(step)} pts. Con ✎ sumás, restás o fijás un número exacto.
+      </p>
       {sorted.map((t, i) => (
-        <div key={t.id} style={{ display: "flex", alignItems: "center", gap: 10, background: "var(--surface)", borderLeft: `6px solid ${t.color}`, padding: "10px 10px 10px 14px" }}>
-          <span className="display muted" style={{ fontSize: 22, width: 22 }}>{i + 1}</span>
-          <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-            <span style={{ fontSize: 17, fontWeight: 800 }}>{t.name}</span>
-            <span className="muted" style={{ fontSize: 14, fontWeight: 600 }}>{fmt(t.score)} pts</span>
+        <div key={t.id} style={{ background: "var(--surface)", borderLeft: `6px solid ${t.color}` }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 10px 10px 14px" }}>
+            <span className="display muted" style={{ fontSize: 22, width: 22 }}>{i + 1}</span>
+            <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+              <span style={{ fontSize: 17, fontWeight: 800 }}>{t.name}</span>
+              <span className="muted" style={{ fontSize: 14, fontWeight: 600 }}>{fmt(t.score)} pts</span>
+            </div>
+            <button className="btn" aria-label="Restar" disabled={busy} style={{ width: 52, color: "var(--bad)", fontSize: 22 }} onClick={() => act("adjust", { team: t.id, delta: -step, reason: "Ajuste del conductor" })}>−</button>
+            <button className="btn" aria-label="Sumar" disabled={busy} style={{ width: 52, color: "var(--ok)", fontSize: 22 }} onClick={() => act("adjust", { team: t.id, delta: step, reason: "Ajuste del conductor" })}>+</button>
+            <button className="btn" aria-label="Editar puntos" aria-expanded={open === t.id} style={{ width: 44, padding: 0, borderColor: open === t.id ? "var(--gold)" : undefined }} onClick={() => setOpen(open === t.id ? null : t.id)}>✎</button>
           </div>
-          <button className="btn" aria-label="Restar" disabled={busy} style={{ width: 52, color: "var(--bad)", fontSize: 22 }} onClick={() => act("adjust", { team: t.id, delta: -step, reason: "Ajuste del conductor" })}>−</button>
-          <button className="btn" aria-label="Sumar" disabled={busy} style={{ width: 52, color: "var(--ok)", fontSize: 22 }} onClick={() => act("adjust", { team: t.id, delta: step, reason: "Ajuste del conductor" })}>+</button>
+          {open === t.id && <ExactEdit team={t} act={act} busy={busy} onDone={() => setOpen(null)} />}
         </div>
       ))}
       <button className="btn" disabled={busy || !cur.log.length} onClick={() => act("undo")}>Deshacer último cambio</button>
@@ -331,6 +354,49 @@ function PointsTab({ cur, teams, act, busy }: { cur: Current; teams: Team[]; act
       </div>
       <ResetBox act={act} busy={busy} />
     </>
+  );
+}
+
+function ExactEdit({ team, act, busy, onDone }: { team: Team; act: (a: string, x?: Record<string, unknown>) => Promise<void>; busy: boolean; onDone: () => void }) {
+  const [val, setVal] = useState("");
+  const n = Math.round(Number(val));
+  const ok = val.trim() !== "" && Number.isFinite(n);
+  const run = async (kind: "add" | "sub" | "set") => {
+    if (!ok) return;
+    if (kind === "set") {
+      if (n < 0) return;
+      await act("set_score", { team: team.id, score: n });
+    } else {
+      const d = Math.abs(n) * (kind === "add" ? 1 : -1);
+      await act("adjust", { team: team.id, delta: d, reason: "Ajuste del conductor" });
+    }
+    setVal("");
+    onDone();
+  };
+  return (
+    <div style={{ padding: "0 10px 12px 14px", display: "flex", flexDirection: "column", gap: 8 }}>
+      <input
+        className="input"
+        type="number"
+        inputMode="numeric"
+        autoFocus
+        placeholder="Ej: 325"
+        value={val}
+        onChange={(e) => setVal(e.target.value)}
+        aria-label={`Puntos para ${team.name}`}
+        style={{ fontSize: 20, minHeight: 50 }}
+      />
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 8 }}>
+        <button className="btn" disabled={busy || !ok} style={{ color: "var(--ok)" }} onClick={() => run("add")}>+ Sumar</button>
+        <button className="btn" disabled={busy || !ok} style={{ color: "var(--bad)" }} onClick={() => run("sub")}>− Restar</button>
+        <button className="btn btn-gold" disabled={busy || !ok || n < 0} onClick={() => run("set")}>= Fijar total</button>
+      </div>
+      {ok && (
+        <span className="muted" style={{ fontSize: 13 }}>
+          Sumar → {fmt(team.score + Math.abs(n))} · Restar → {fmt(Math.max(0, team.score - Math.abs(n)))} · Fijar → {fmt(Math.max(0, n))}
+        </span>
+      )}
+    </div>
   );
 }
 
