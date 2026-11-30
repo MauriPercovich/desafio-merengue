@@ -351,69 +351,55 @@ export async function reveal() {
 export async function mark(teamId: number, correct: boolean | null) {
   const state = await getState();
   if (!state.question_id) return;
-  const q = await getQuestion(state.question_id);
+  const qid = state.question_id;
+  const [q, { data: b }, { data: a }] = await Promise.all([
+    getQuestion(qid),
+    db().from("bets").select("*").eq("question_id", qid).eq("team_id", teamId).maybeSingle(),
+    db().from("answers").select("*").eq("question_id", qid).eq("team_id", teamId).maybeSingle(),
+  ]);
   // En respuesta escrita se corrige recién después de revelar (si no, se bloquea la respuesta del equipo)
   if (q.type === "written" && state.phase !== "revealed") throw new Error("Primero revelá las respuestas");
   const mult = q.is_double ? 2 : 1;
   let delta = 0;
   let newPts = 0;
+  const writes: PromiseLike<unknown>[] = [];
 
   if (q.is_bet) {
-    const { data: b } = await db()
-      .from("bets")
-      .select("*")
-      .eq("question_id", q.id)
-      .eq("team_id", teamId)
-      .maybeSingle();
     const amount = (b?.amount as number) ?? 0;
     const old = (b?.result as number | null) ?? 0;
     newPts = correct === null ? 0 : correct ? amount : -amount;
     delta = newPts - old;
-    if (b) await db().from("bets").update({ result: newPts }).eq("question_id", q.id).eq("team_id", teamId);
+    if (b) writes.push(db().from("bets").update({ result: newPts }).eq("question_id", qid).eq("team_id", teamId));
   } else {
-    const { data: a } = await db()
-      .from("answers")
-      .select("*")
-      .eq("question_id", q.id)
-      .eq("team_id", teamId)
-      .maybeSingle();
     const old = (a?.points as number | null) ?? 0;
     newPts = correct ? q.points * mult : 0;
     delta = newPts - old;
-    if (a) {
-      await db().from("answers").update({ is_correct: correct, points: newPts }).eq("id", a.id);
-    } else {
-      await db()
-        .from("answers")
-        .insert({ question_id: q.id, team_id: teamId, choice: { manual: true }, is_correct: correct, points: newPts });
-    }
+    writes.push(
+      a
+        ? db().from("answers").update({ is_correct: correct, points: newPts }).eq("id", a.id)
+        : db().from("answers").insert({ question_id: qid, team_id: teamId, choice: { manual: true }, is_correct: correct, points: newPts })
+    );
   }
-  if (delta) await addScore(teamId, delta, `Corrección pregunta ${q.position} (ronda ${q.round_id})`, q.id);
+  if (delta) writes.push(addScore(teamId, delta, `Corrección pregunta ${q.position} (ronda ${q.round_id})`, qid));
 
-  // Reflejar en la TV
-  const fresh = await getState();
+  // Reflejar en la TV (se lee el estado justo antes para no pisar otras correcciones)
+  const [, fresh] = await Promise.all([Promise.all(writes), getState()]);
   const base: Reveal = fresh.reveal ?? {
     correct: q.type === "mc" || q.type === "video_cut" ? q.correct : null,
     answerText: q.answer_text,
     results: [],
   };
-  const results = base.results.filter((r) => r.team !== teamId);
   const prev = base.results.find((r) => r.team === teamId);
-  const { data: bet } = await db()
-    .from("bets")
-    .select("amount")
-    .eq("question_id", q.id)
-    .eq("team_id", teamId)
-    .maybeSingle();
+  const results = base.results.filter((r) => r.team !== teamId);
   results.push({
     team: teamId,
-    choice: prev?.choice ?? null,
+    choice: prev?.choice ?? a?.choice ?? null,
     correct,
     points: newPts,
-    bet: (bet?.amount as number) ?? null,
-    answered: prev?.answered ?? true,
+    bet: (b?.amount as number) ?? null,
+    answered: prev?.answered ?? !!a,
   });
-  results.sort((a, b) => a.team - b.team);
+  results.sort((x, y) => x.team - y.team);
   await patchState({ reveal: { ...base, results } });
 }
 

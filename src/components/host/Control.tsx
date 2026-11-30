@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, fmt, rankTeams, useConnectedTeams, useCountdown, useGame } from "@/lib/client";
 import type { GameState, Question, Round, Screen, Team } from "@/lib/types";
 import { AUTO_TYPES, PHONE_TYPES, QTYPE_LABEL } from "@/lib/types";
@@ -46,17 +46,37 @@ export default function Control() {
     load();
   }, [key, load]);
 
+  // Las correcciones (✓/✗) se encolan: el botón responde al instante y se mandan una atrás de otra.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const [pending, setPending] = useState<Record<number, boolean | null>>({});
+
   const act = async (action: string, extra: Record<string, unknown> = {}) => {
+    if (action === "mark") {
+      const team = Number(extra.team);
+      setPending((p) => ({ ...p, [team]: extra.correct as boolean | null }));
+      queue.current = queue.current
+        .then(() => api("/api/host/action", { action, ...extra }))
+        .catch((e) => setErr((e as Error).message))
+        .then(() => load())
+        .finally(() =>
+          setPending((p) => {
+            const n = { ...p };
+            if (n[team] === extra.correct) delete n[team];
+            return n;
+          })
+        );
+      return;
+    }
     setBusy(true);
     setErr("");
     try {
       await api("/api/host/action", { action, ...extra });
-      await load();
     } catch (e) {
       setErr((e as Error).message);
     } finally {
       setBusy(false);
     }
+    load();
   };
 
   if (!state || !cur) return <main style={{ padding: 24 }} className="muted anim-pulse">Cargando…</main>;
@@ -81,7 +101,7 @@ export default function Control() {
       </nav>
       {err && <div className="error-box" style={{ margin: 12 }}>{err}</div>}
       <main style={{ padding: 16, display: "flex", flexDirection: "column", gap: 14, flex: 1 }}>
-        {tab === "juego" && <GameTab cur={cur} state={state} teams={teams} act={act} busy={busy} />}
+        {tab === "juego" && <GameTab cur={cur} state={state} teams={teams} act={act} busy={busy} pending={pending} />}
         {tab === "puntos" && <PointsTab cur={cur} teams={teams} act={act} busy={busy} />}
         {tab === "preguntas" && (
           <QuestionsTab
@@ -99,7 +119,7 @@ export default function Control() {
 }
 
 /* ---------------- Juego ---------------- */
-function GameTab({ cur, state, teams, act, busy }: { cur: Current; state: GameState; teams: Team[]; act: (a: string, x?: Record<string, unknown>) => Promise<void>; busy: boolean }) {
+function GameTab({ cur, state, teams, act, busy, pending }: { cur: Current; state: GameState; teams: Team[]; act: (a: string, x?: Record<string, unknown>) => Promise<void>; busy: boolean; pending: Record<number, boolean | null> }) {
   const q = cur.question;
   const left = useCountdown(state);
   const auto = q ? AUTO_TYPES.includes(q.type) : false;
@@ -206,7 +226,7 @@ function GameTab({ cur, state, teams, act, busy }: { cur: Current; state: GameSt
 
         {/* Corrección manual (o corregir una automática) */}
         {state.screen === "question" && q && (state.phase === "revealed" || (!auto && !written && (state.phase === "closed" || state.phase === "open" || state.phase === "ready"))) && (
-          <MarkPanel cur={cur} state={state} teams={teams} act={act} busy={busy} />
+          <MarkPanel cur={cur} state={state} teams={teams} act={act} pending={pending} />
         )}
 
         {state.screen === "question" && q && state.phase !== "betting" && state.phase !== "revealed" && (
@@ -304,7 +324,7 @@ function TeamStatus({ teams, label, done, detail }: { teams: Team[]; label: stri
   );
 }
 
-function MarkPanel({ cur, state, teams, act, busy }: { cur: Current; state: GameState; teams: Team[]; act: (a: string, x?: Record<string, unknown>) => Promise<void>; busy: boolean }) {
+function MarkPanel({ cur, state, teams, act, pending }: { cur: Current; state: GameState; teams: Team[]; act: (a: string, x?: Record<string, unknown>) => Promise<void>; pending: Record<number, boolean | null> }) {
   const q = cur.question!;
   const rows = q.type === "acting" && state.acting_team ? teams.filter((t) => t.id === state.acting_team) : teams;
   return (
@@ -313,7 +333,8 @@ function MarkPanel({ cur, state, teams, act, busy }: { cur: Current; state: Game
         {q.is_bet ? "¿Acertaron? (suma o resta lo apostado)" : `¿Acertaron? (+${fmt(q.points * (q.is_double ? 2 : 1))})`}
       </span>
       {rows.map((t) => {
-        const r = state.reveal?.results.find((x) => x.team === t.id);
+        const r0 = state.reveal?.results.find((x) => x.team === t.id);
+        const r = t.id in pending ? { ...r0, correct: pending[t.id] } : r0;
         const bet = cur.bets.find((b) => b.team_id === t.id);
         return (
           <div key={t.id} style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -327,8 +348,8 @@ function MarkPanel({ cur, state, teams, act, busy }: { cur: Current; state: Game
                 </span>
               )}
             </span>
-            <button className="btn btn-sm" disabled={busy} onClick={() => act("mark", { team: t.id, correct: true })} style={{ background: r?.correct === true ? "var(--ok)" : undefined, color: r?.correct === true ? "#0A0A0C" : undefined, minWidth: 52 }}>✓</button>
-            <button className="btn btn-sm" disabled={busy} onClick={() => act("mark", { team: t.id, correct: false })} style={{ background: r?.correct === false ? "var(--red)" : undefined, minWidth: 52 }}>✗</button>
+            <button className="btn btn-sm" onClick={() => act("mark", { team: t.id, correct: true })} style={{ background: r?.correct === true ? "var(--ok)" : undefined, color: r?.correct === true ? "#0A0A0C" : undefined, minWidth: 52 }}>✓</button>
+            <button className="btn btn-sm" onClick={() => act("mark", { team: t.id, correct: false })} style={{ background: r?.correct === false ? "var(--red)" : undefined, minWidth: 52 }}>✗</button>
           </div>
         );
       })}
