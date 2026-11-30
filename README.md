@@ -18,18 +18,17 @@ Gameshow en vivo para la fiesta de fin de año del **Real Merengual FC**. Es com
 
 ### 1. Supabase
 1. Creá un proyecto en [supabase.com](https://supabase.com). La región más cercana es São Paulo.
-2. En **SQL Editor**, pegá y corré `supabase/schema.sql`. Crea las tablas, las funciones, la seguridad, el tiempo real y el bucket `media` para los archivos.
-3. En el mismo lugar, corré `supabase/seed.sql`. Carga los 5 equipos, las 5 rondas y las 37 preguntas del resumen del club.
-4. En **Settings → API**, copiá la *Project URL*, la *anon key* y la *service_role key*.
+2. En **SQL Editor**, pegá y corré `supabase/setup.sql`. Crea las tablas, las funciones, la seguridad, el tiempo real y el bucket `media`, y carga los 5 equipos, las 5 rondas y las 37 preguntas del resumen (es `schema.sql` + `seed.sql` juntos).
+3. Copiá la *Project URL* (botón **Connect**) y las claves *publishable* y *secret* (Project Settings → API Keys).
 
-> ⚠️ Correr `schema.sql` de nuevo **borra todo** (incluidas las preguntas). Usalo solo para empezar de cero.
+> ⚠️ Correr `setup.sql` de nuevo **borra todo** (incluidas las preguntas). Usalo solo para empezar de cero.
 
 ### 2. Vercel
 1. Importá el repo en Vercel.
 2. En **Environment Variables**, cargá estas cuatro (está la plantilla en `.env.example`):
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `SUPABASE_SERVICE_ROLE_KEY` (solo en el servidor; nunca la pegues en el código ni en el chat)
+   - `NEXT_PUBLIC_SUPABASE_URL` (botón **Connect** del proyecto)
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_...`, en Project Settings → API Keys)
+   - `SUPABASE_SECRET_KEY` (`sb_secret_...`, mismo lugar; solo en el servidor, nunca en el código ni en el chat)
    - `ADMIN_PASSWORD` (la contraseña de `/tv`, `/control` y `/admin`)
 3. Deploy.
 
