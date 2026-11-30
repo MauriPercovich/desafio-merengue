@@ -13,7 +13,7 @@ export async function GET() {
   const [teams, { data: tokens }, { data: questions }, { data: rounds }, { data: log }] = await Promise.all([
     getTeams(),
     db().from("team_tokens").select("*"),
-    db().from("questions").select("id,round_id,position,type,prompt,is_bet,is_double").order("round_id").order("position"),
+    db().from("questions").select("id,round_id,position,type,prompt,is_bet,is_double,host_notes").order("round_id").order("position"),
     db().from("rounds").select("*").order("id"),
     db().from("score_log").select("*").eq("undone", false).order("id", { ascending: false }).limit(8),
   ]);

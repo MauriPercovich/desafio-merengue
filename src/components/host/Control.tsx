@@ -8,7 +8,7 @@ interface Current {
   state: GameState;
   teams: Team[];
   tokens: { team_id: number; token: string }[];
-  questions: Pick<Question, "id" | "round_id" | "position" | "type" | "prompt" | "is_bet" | "is_double">[];
+  questions: Pick<Question, "id" | "round_id" | "position" | "type" | "prompt" | "is_bet" | "is_double" | "host_notes">[];
   rounds: Round[];
   question: Question | null;
   answers: { team_id: number; choice: { index?: number; order?: number[]; manual?: boolean }; elapsed_ms: number; is_correct: boolean | null; points: number | null }[];
@@ -208,6 +208,7 @@ function GameTab({ cur, state, teams, act, busy }: { cur: Current; state: GameSt
           </label>
         )}
 
+        <NextUp cur={cur} state={state} />
         <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 10 }}>
           <button className="btn btn-lg" disabled={busy} onClick={() => act("prev")}>‹ Anterior</button>
           <button className="btn btn-red btn-lg" disabled={busy} onClick={() => act("next")}>
@@ -234,6 +235,35 @@ function GameTab({ cur, state, teams, act, busy }: { cur: Current; state: GameSt
         </div>
       </section>
     </>
+  );
+}
+
+/** Adelanto de la próxima pregunta, para preparar a la gente ANTES de que salga en la tele. */
+function NextUp({ cur, state }: { cur: Current; state: GameState }) {
+  const qs = cur.questions;
+  const idx = qs.findIndex((x) => x.id === state.question_id);
+  const next = idx < 0 ? qs[0] : qs[idx + 1];
+  if (!next) return <div className="muted" style={{ fontSize: 14, fontWeight: 700 }}>No hay más preguntas: la siguiente pantalla es el podio.</div>;
+  const round = cur.rounds.find((r) => r.id === next.round_id);
+  const inRound = qs.filter((x) => x.round_id === next.round_id);
+  const pos = inRound.findIndex((x) => x.id === next.id) + 1;
+  const newRound = !state.round_id || state.round_id !== next.round_id;
+  return (
+    <div style={{ border: "1px dashed var(--line-2)", padding: "12px 14px", display: "flex", flexDirection: "column", gap: 6 }}>
+      <span className="kicker" style={{ color: "var(--muted)" }}>Siguiente pregunta (todavía no está en la tele)</span>
+      <span style={{ fontSize: 13, fontWeight: 700, color: "var(--gold)" }}>
+        {newRound ? "NUEVA RONDA · " : ""}
+        {round?.title} · {pos}/{inRound.length} · {QTYPE_LABEL[next.type]}
+        {next.is_bet ? " · APUESTA" : ""}
+        {next.is_double ? " · x2" : ""}
+      </span>
+      <span style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.3 }}>{next.prompt}</span>
+      {next.host_notes ? (
+        <span style={{ fontSize: 15, fontWeight: 700, background: "var(--gold-bg)", border: "1px solid var(--gold)", padding: "8px 10px" }}>
+          Avisá antes: {next.host_notes}
+        </span>
+      ) : null}
+    </div>
   );
 }
 
