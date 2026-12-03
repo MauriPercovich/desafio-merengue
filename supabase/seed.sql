@@ -1,7 +1,7 @@
 -- DESAFÍO MERENGUE 2026 — datos iniciales (correr DESPUÉS de schema.sql)
 -- Contenido del resumen del club. Lo marcado [COMPLETAR] se carga desde /admin.
 
-insert into teams(id,name,color) values (1,'Corona','#D9B45A'), (2,'Escudo','#F5F3EE'), (3,'Cruz','#E0303F'), (4,'Laurel','#2FC0A0'), (5,'2017','#4D7CF0');
+insert into teams(id,name,color) values (1,'Corona','#D9B45A'), (2,'Escudo','#F5F3EE'), (3,'Cruz','#E0303F'), (4,'Laurel','#2FC0A0');
 insert into team_tokens(team_id,token) select id, substr(md5(random()::text || id::text), 1, 10) from teams;
 
 insert into rounds(id,title,description) values (1,'¿Cuánto sabemos del Merengue?','Preguntas de historia del club. Algunas se responden al frente: pasa una persona de cada equipo.');

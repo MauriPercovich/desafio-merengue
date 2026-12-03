@@ -67,7 +67,7 @@ def lit(v):
     if isinstance(v,(list,dict)): return "'"+json.dumps(v,ensure_ascii=False).replace("'","''")+"'::jsonb"
     return "'"+str(v).replace("'","''")+"'"
 out=["-- DESAFÍO MERENGUE 2026 — datos iniciales (correr DESPUÉS de schema.sql)","-- Contenido del resumen del club. Lo marcado [COMPLETAR] se carga desde /admin.",""]
-teams=[(1,"Corona","#D9B45A"),(2,"Escudo","#F5F3EE"),(3,"Cruz","#E0303F"),(4,"Laurel","#2FC0A0"),(5,"2017","#4D7CF0")]
+teams=[(1,"Corona","#D9B45A"),(2,"Escudo","#F5F3EE"),(3,"Cruz","#E0303F"),(4,"Laurel","#2FC0A0")]
 out.append("insert into teams(id,name,color) values "+", ".join(f"({i},{lit(n)},{lit(c)})" for i,n,c in teams)+";")
 out.append("insert into team_tokens(team_id,token) select id, substr(md5(random()::text || id::text), 1, 10) from teams;")
 out.append("")

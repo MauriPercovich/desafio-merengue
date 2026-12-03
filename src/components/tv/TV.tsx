@@ -88,7 +88,7 @@ function Screen(p: {
     case "podium":
       return <Podium teams={p.teams} />;
     default:
-      return <Cover />;
+      return <Cover nTeams={p.teams.length} nRounds={p.rounds.length} />;
   }
 }
 
@@ -105,7 +105,7 @@ function TriBar() {
 }
 
 /* ---------------- Portada ---------------- */
-function Cover() {
+function Cover({ nTeams, nRounds }: { nTeams?: number; nRounds?: number }) {
   return (
     <div className="tv-frame" style={{ alignItems: "center", justifyContent: "center", gap: 26, background: "radial-gradient(ellipse 60% 70% at 50% 42%, #2A0C10 0%, #0A0A0C 70%)" }}>
       <TriBar />
@@ -120,7 +120,7 @@ function Cover() {
         Desafío <span className="red">Merengue</span>
       </h1>
       <div className="display" style={{ fontSize: 96, lineHeight: 1, color: "var(--gold)", letterSpacing: ".3em", paddingLeft: ".3em" }}>2026</div>
-      <div style={{ fontSize: 32, fontWeight: 500, color: "var(--muted)" }}>5 equipos · 5 rondas · un solo campeón</div>
+      <div style={{ fontSize: 32, fontWeight: 500, color: "var(--muted)" }}>{nTeams || 4} equipos · {nRounds || 5} rondas · un solo campeón</div>
     </div>
   );
 }
@@ -156,7 +156,7 @@ function Join({ teams, players, tokens, connected }: { teams: Team[]; players: P
             {ready} / {teams.length} listos
           </span>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: `repeat(${teams.length > 4 ? 3 : Math.max(teams.length, 1)}, minmax(0,1fr))`, gap: 20, alignItems: "start" }}>
+        <div style={{ display: "grid", gridTemplateColumns: `repeat(${teams.length > 4 ? 3 : teams.length > 2 ? 2 : Math.max(teams.length, 1)}, minmax(0,1fr))`, gap: 20, alignItems: "start" }}>
           {teams.map((t) => {
             const tok = tokens.find((x) => x.team_id === t.id)?.token;
             const on = connected.includes(t.id);
@@ -204,9 +204,9 @@ function Teams({ teams, players }: { teams: Team[]; players: Player[] }) {
                 </div>
                 <div className="display" style={{ fontSize: 48, lineHeight: 1 }}>{t.name}</div>
               </div>
-              <div style={{ padding: "8px 26px 26px", display: "flex", flexDirection: "column", gap: ms.length > 9 ? 8 : 14, overflow: "hidden" }}>
+              <div style={{ padding: "8px 26px 26px", display: "flex", flexDirection: "column", gap: ms.length > 12 ? 8 : 14, overflow: "hidden" }}>
                 {ms.map((m) => (
-                  <div key={m.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: ms.length > 9 ? 22 : 27, fontWeight: 600 }}>
+                  <div key={m.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: ms.length > 12 ? 22 : 27, fontWeight: 600 }}>
                     <span>
                       {m.name}
                       {m.is_captain && <span style={{ color: "var(--gold)", fontSize: 18, marginLeft: 8 }}>★ CAPITÁN</span>}

@@ -1,6 +1,6 @@
 # Desafío Merengue 2026
 
-Gameshow en vivo para la fiesta de fin de año del **Real Merengual FC**. Es como un Kahoot hecho a medida: la tele muestra el juego, cada equipo responde desde el celular de su capitán y el conductor maneja todo desde su celular.
+Gameshow en vivo para la fiesta de fin de año del **Real Merengual FC** (4 equipos, ~10 personas cada uno). Es como un Kahoot hecho a medida: la tele muestra el juego, cada equipo responde desde el celular de su capitán y el conductor maneja todo desde su celular.
 
 **Stack:** Next.js 16 en Vercel + Supabase (base de datos, tiempo real y archivos). Todo entra en los planes gratuitos.
 
@@ -18,7 +18,7 @@ Gameshow en vivo para la fiesta de fin de año del **Real Merengual FC**. Es com
 
 ### 1. Supabase
 1. Creá un proyecto en [supabase.com](https://supabase.com). La región más cercana es São Paulo.
-2. En **SQL Editor**, pegá y corré `supabase/setup.sql`. Crea las tablas, las funciones, la seguridad, el tiempo real y el bucket `media`, y carga los 5 equipos, las 5 rondas y las 37 preguntas del resumen (es `schema.sql` + `seed.sql` juntos).
+2. En **SQL Editor**, pegá y corré `supabase/setup.sql`. Crea las tablas, las funciones, la seguridad, el tiempo real y el bucket `media`, y carga los 4 equipos, las 5 rondas y las 37 preguntas del resumen (es `schema.sql` + `seed.sql` juntos).
 3. Copiá la *Project URL* (botón **Connect**) y las claves *publishable* y *secret* (Project Settings → API Keys).
 
 > ⚠️ Correr `setup.sql` de nuevo **borra todo** (incluidas las preguntas). Usalo solo para empezar de cero.
